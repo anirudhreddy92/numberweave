@@ -1,0 +1,21 @@
+# Numberweave
+
+A math crossword for learning. Fill the empty squares so every across and down sum is true.
+
+## Run
+
+```
+npm start        # http://localhost:5173 (needs Python)
+npm test         # checks 2,000 generated puzzles
+```
+
+No dependencies and no build step. To put it on a phone, upload the folder to any static
+HTTPS host, open the address, and tap "Install app" (on iPhone: Share, then "Add to Home Screen").
+It then works offline. Regenerate the icons with `python make_icons.py`.
+
+## Files
+
+- `generator.js` — levels and puzzle generation (change `LEVELS` to tune difficulty)
+- `app.js` — screens, play, hints, streak
+- `styles.css`, `index.html` — look and layout
+- `sw.js`, `manifest.json`, `icon.svg` — install and offline support

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12343b">
+  <title>Numberweave</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="home">
+    <img src="icon.svg" alt="" class="logo">
+    <h1>Numberweave</h1>
+    <p class="tagline">Fill the woven sums. One small puzzle a day.</p>
+    <p id="streak" class="streak"></p>
+    <div id="levels"></div>
+    <button id="install" class="wide" hidden>Install app</button>
+    <p id="install-help" class="tagline" hidden></p>
+  </main>
+
+  <main id="game" hidden>
+    <header>
+      <button id="back" aria-label="Back to menu">←</button>
+      <div class="title">
+        <strong id="level-name"></strong>
+        <span id="mode"></span>
+      </div>
+      <span id="timer">00:00</span>
+      <button id="restart" aria-label="Restart puzzle">↻</button>
+    </header>
+    <div id="board-wrap"><div id="board"></div></div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="tray"></div>
+    <button id="hint" class="wide">Hint</button>
+  </main>
+
+  <dialog id="done">
+    <h2>Solved!</h2>
+    <p id="stars"></p>
+    <p id="summary"></p>
+    <button id="next" class="wide">New puzzle</button>
+    <button id="menu" class="wide plain">Menu</button>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
