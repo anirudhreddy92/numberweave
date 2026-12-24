@@ -1,6 +1,7 @@
 # Numberweave
 
-A math crossword for learning. Fill the empty squares so every across and down sum is true.
+Eight math games for learning: Crossword, Knot the Number, Speed Sprint, Sum Pyramid, Make Ten,
+Pattern Path, Cage Grid and Fraction Match. Each has four levels, daily puzzles and a journey.
 
 ## Run
 
@@ -16,6 +17,8 @@ It then works offline. Regenerate the icons with `python make_icons.py`.
 ## Files
 
 - `generator.js` — levels and puzzle generation (change `LEVELS` to tune difficulty)
+- `target.js`, `target-play.js` — Knot the Number: puzzles, solver and screen
+- `puzzles.js`, `minigames.js` — the six smaller games: generators and screens
 - `app.js` — screens, play, drag and drop, hints, undo
 - `progress.js` — journey stages, stars, streak, badges, saved data
 - `fx.js` — sounds, vibration, confetti

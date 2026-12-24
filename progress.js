@@ -44,9 +44,8 @@ export const totalStars = (save) =>
   Object.values(save.stars).reduce((sum, level) => sum + Object.values(level).reduce((a, b) => a + b, 0), 0);
 
 // Records a solved puzzle and returns the badges it newly earned.
-export function record(save, { levelId, mode, seed, stage, seconds, hints, slips }, today = dayString()) {
+export function record(save, { levelId, mode, seed, stage, seconds, hints, slips, stars = starsFor(hints, slips) }, today = dayString()) {
   const before = new Set(earned(save).map((b) => b.id));
-  const stars = starsFor(hints, slips);
   const { stats } = save;
 
   stats.solved++;

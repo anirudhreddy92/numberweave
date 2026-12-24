@@ -22,6 +22,7 @@
     <img src="icon.svg" alt="" class="logo">
     <h1>Numberweave</h1>
     <p class="tagline">Weave the sums together.</p>
+    <nav id="games" aria-label="Choose a game"></nav>
     <div id="levels"></div>
     <button id="install" class="wide" hidden>Install app</button>
     <p id="install-help" class="tagline" hidden></p>
@@ -43,12 +44,22 @@
         <span id="mode"></span>
       </div>
       <span id="timer" class="pill">00:00</span>
+      <button class="icon" data-open="help" aria-label="How to play">?</button>
       <button class="icon" data-open="settings" aria-label="Settings">⚙</button>
     </header>
-    <div id="progress" role="progressbar" aria-label="Sums solved" aria-valuemin="0"><i></i></div>
-    <div id="board-wrap"><div id="board"></div></div>
+    <div id="progress" data-only="weave" role="progressbar" aria-label="Sums solved" aria-valuemin="0"><i></i></div>
+    <div id="board-wrap" data-only="weave"><div id="board"></div></div>
+    <section id="mini" data-only="mini"></section>
     <p id="message" role="status" aria-live="polite"></p>
-    <div id="tray"></div>
+    <div id="tray" data-only="weave"></div>
+    <section id="target-area" data-only="target">
+      <p class="goal-label">Make this number</p>
+      <p id="goal"></p>
+      <div id="knots"></div>
+      <div id="ops"></div>
+      <button id="settle" class="wide" hidden></button>
+      <ol id="steps" aria-label="Your steps"></ol>
+    </section>
     <div class="tools">
       <button id="undo">↶<span>Undo</span></button>
       <button id="restart">↻<span>Restart</span></button>
@@ -67,13 +78,8 @@
 
   <dialog id="help">
     <h2>How to play</h2>
-    <ul>
-      <li>Every row and column of squares is a sum. Make them all true.</li>
-      <li>Drag a number onto an empty square, or tap the square and then the number.</li>
-      <li>Tap a number you placed to take it back.</li>
-      <li>Green means the sum works. Red means check it again.</li>
-      <li>Fewer hints and slips earn more stars.</li>
-    </ul>
+    <h3 id="help-name"></h3>
+    <ul id="help-rules"></ul>
     <form method="dialog"><button class="wide">Got it</button></form>
   </dialog>
 

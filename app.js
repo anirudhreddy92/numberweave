@@ -1,10 +1,31 @@
 import { LEVELS, generate, apply } from './generator.js';
 import { STAGES, BADGES, blankSave, dayString, streak, starsFor, nextStage, totalStars, record, earned } from './progress.js';
 import { feedback, confetti } from './fx.js';
+import { TARGET_LEVELS, generateTarget } from './target.js';
+import { createTarget } from './target-play.js';
+import { MINI_GAMES } from './minigames.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'numberweave';
 const HUES = { sprout: '#7ee081', explorer: '#5fd0f3', builder: '#ffc857', master: '#ff8fb1' };
+
+// Every game. The crossword is drawn by this file; the others bring their own screen.
+// Saved progress is kept under "<level>" for the crossword and "<game>-<level>" for the rest.
+const GAMES = {
+  weave: {
+    name: 'Crossword', icon: '🧩', levels: LEVELS, generate,
+    help: ['Every row and column of squares is a sum. Make them all true.',
+      'Drag a number onto a square, or tap the square and then the number.',
+      'Tap a number you placed to take it back. Green works, red needs another look.'],
+  },
+  target: {
+    name: 'Knot the Number', icon: '🎯', levels: TARGET_LEVELS, generate: generateTarget,
+    help: ['Tap a number, a sign, then another number. The two become one.',
+      'Reach the target for 3 stars. Within 3 earns 2, within 10 earns 1.'],
+  },
+  ...MINI_GAMES,
+};
+const keyOf = (kind, levelId) => (kind === 'weave' ? levelId : `${kind}-${levelId}`);
 
 const save = load();
 let game = null;
@@ -54,10 +75,19 @@ function showHome() {
   $('streak').textContent = `🔥 ${streak(save.days)}`;
   $('total-stars').textContent = `⭐ ${totalStars(save)}`;
 
-  $('levels').replaceChildren(...Object.entries(LEVELS).map(([id, level]) => {
-    const journey = make('button', { className: 'journey', textContent: `▶ Journey · stage ${nextStage(save, id)}`, onclick: () => showStages(id) });
-    const daily = make('button', { textContent: save.current[`${id}:daily`]?.seed === dayString() ? 'Resume daily' : 'Daily puzzle', onclick: () => start(id, 'daily', dayString()) });
-    const practice = make('button', { textContent: 'Practice', onclick: () => start(id, 'practice', randomSeed()) });
+  const kind = GAMES[save.settings.game] ? save.settings.game : 'weave';
+  $('games').replaceChildren(...Object.entries(GAMES).map(([id, info]) => {
+    const tile = make('button', { onclick: () => { save.settings.game = id; persist(); showHome(); } },
+      make('span', { textContent: info.icon }), info.name);
+    tile.setAttribute('aria-pressed', id === kind);
+    return tile;
+  }));
+
+  $('levels').replaceChildren(...Object.entries(GAMES[kind].levels).map(([id, level]) => {
+    const key = keyOf(kind, id);
+    const journey = make('button', { className: 'journey', textContent: `▶ Journey · stage ${nextStage(save, key)}`, onclick: () => showStages(kind, id) });
+    const daily = make('button', { textContent: save.current[`${key}:daily`]?.seed === dayString() ? 'Resume daily' : 'Daily puzzle', onclick: () => start(kind, id, 'daily', dayString()) });
+    const practice = make('button', { textContent: 'Practice', onclick: () => start(kind, id, 'practice', randomSeed()) });
     const card = make('section', { className: 'level' },
       make('h2', { textContent: level.name }), make('p', { textContent: level.about }), journey, daily, practice);
     card.style.setProperty('--hue', HUES[id]);
@@ -65,64 +95,88 @@ function showHome() {
   }));
 }
 
-function showStages(levelId) {
+function showStages(kind, levelId) {
   leaveGame();
   show('stages');
-  const done = save.stars[levelId] ?? {};
-  const next = nextStage(save, levelId);
-  $('stages-name').textContent = `${LEVELS[levelId].name} journey`;
+  const key = keyOf(kind, levelId);
+  const done = save.stars[key] ?? {};
+  const next = nextStage(save, key);
+  $('stages-name').textContent = `${GAMES[kind].levels[levelId].name} journey`;
   $('stages-sub').textContent = `${Object.values(done).reduce((a, b) => a + b, 0)} of ${STAGES * 3} stars`;
   $('stage-grid').replaceChildren(...Array.from({ length: STAGES }, (_, i) => {
     const n = i + 1;
     const open = n <= next || done[n];
-    const el = make('button', { className: n === next && !done[n] ? 'stage next' : 'stage', disabled: !open, onclick: () => startStage(levelId, n) },
+    const el = make('button', { className: n === next && !done[n] ? 'stage next' : 'stage', disabled: !open, onclick: () => startStage(kind, levelId, n) },
       make('span', { textContent: open ? n : '🔒' }), make('small', { textContent: done[n] ? starText(done[n]) : '' }));
     el.setAttribute('aria-label', `Stage ${n}${done[n] ? `, ${done[n]} stars` : open ? '' : ', locked'}`);
     return el;
   }));
 }
 
-const startStage = (levelId, n) => start(levelId, 'stage', `stage-${n}`, n);
+const startStage = (kind, levelId, n) => start(kind, levelId, 'stage', `stage-${n}`, n);
 
 /* ---------- playing ---------- */
 
-function start(levelId, mode, seed, stage = 0) {
+function start(kind, levelId, mode, seed, stage = 0) {
   leaveGame();
-  const puzzle = generate(levelId, seed);
-  const slot = `${levelId}:${mode}`;
+  const puzzle = GAMES[kind].generate(levelId, seed);
+  const slot = `${keyOf(kind, levelId)}:${mode}`;
   const saved = save.current[slot]?.seed === seed ? save.current[slot] : null;
 
   game = {
-    levelId, mode, seed, stage, slot, puzzle,
-    byId: new Map(puzzle.cells.map((c) => [c.id, c])),
+    kind, levelId, mode, seed, stage, slot, puzzle,
+    byId: new Map(puzzle.cells?.map((c) => [c.id, c])),
     placed: new Map(saved?.placed ?? []), // cell id -> tile index
     seconds: saved?.seconds ?? 0,
     hints: saved?.hints ?? 0,
     slips: saved?.slips ?? 0,
+    steps: saved?.steps ?? [], // Knot the Number moves
+    state: saved?.state ?? {}, // the smaller games' progress
+    ctl: null,
     history: [],
     selected: null,
     hinted: null,
     over: false,
   };
-  selectNextEmpty();
+  if (kind === 'weave') selectNextEmpty();
 
   show('game');
-  $('level-name').textContent = LEVELS[levelId].name;
+  for (const el of document.querySelectorAll('[data-only]')) {
+    el.hidden = el.dataset.only !== (kind === 'weave' || kind === 'target' ? kind : 'mini');
+  }
+  $('settle').hidden = true;
+  $('level-name').textContent = `${GAMES[kind].name} · ${GAMES[kind].levels[levelId].name}`;
+  $('mini').replaceChildren();
   $('mode').textContent = { daily: `Daily · ${seed}`, practice: 'Practice', stage: `Journey · stage ${stage}` }[mode];
-  say('Drag a number onto a square, or tap it.');
-  render();
+  if (kind === 'weave') {
+    say('Drag a number onto a square, or tap it.');
+    render();
+  } else {
+    const ui = { say, remember, finish: kind === 'target' ? finishTarget : finish, settings: save.settings };
+    if (kind === 'target') {
+      say('Tap a number, a sign, then another number.');
+      game.ctl = createTarget(game, ui);
+    } else {
+      say('');
+      game.ctl = GAMES[kind].create($('mini'), game, ui);
+    }
+    game.ctl.render();
+  }
+  syncTools();
+  showTime();
 
   ticker = setInterval(() => {
     if (document.hidden || game.over || document.querySelector('dialog[open]')) return;
     game.seconds++;
     showTime();
-    remember();
+    game.ctl?.tick?.();
+    if (game && !game.over) remember();
   }, 1000);
 }
 
 function remember() {
   save.current[game.slot] = {
-    seed: game.seed, placed: [...game.placed],
+    seed: game.seed, placed: [...game.placed], steps: game.steps, state: game.state,
     seconds: game.seconds, hints: game.hints, slips: game.slips,
   };
   persist();
@@ -130,8 +184,18 @@ function remember() {
 
 const showTime = () => {
   $('timer').textContent = clock(game.seconds);
-  $('timer').hidden = !save.settings.timer;
+  $('timer').hidden = !save.settings.timer || game.kind === 'sprint'; // the sprint counts down
 };
+
+// Which of Undo and Hint the current game has, and whether Undo can be used.
+function syncTools() {
+  if (!game) return;
+  const { kind, ctl } = game;
+  $('hint').hidden = kind !== 'weave' && !ctl?.hint;
+  $('undo').hidden = kind !== 'weave' && kind !== 'target' && !ctl?.undo;
+  if (kind !== 'weave' && ctl?.canUndo) $('undo').disabled = game.over || !ctl.canUndo();
+  if (kind !== 'weave' && kind !== 'target' && ctl?.undo && !ctl.canUndo) $('undo').disabled = game.over;
+}
 const say = (text) => { $('message').textContent = text; };
 
 function valueOf(id) {
@@ -347,34 +411,43 @@ function hint() {
   }
 }
 
-function finish() {
+function finishTarget(stars, reached) {
+  const off = Math.abs(reached - game.puzzle.target);
+  finish(stars, off ? `${reached}, ${off} away` : `Hit ${reached} exactly`);
+}
+
+function finish(stars = starsFor(game.hints, game.slips), detail = '') {
   game.over = true;
   clearInterval(ticker);
   delete save.current[game.slot];
-  const badges = record(save, game);
+  // No stars (a slow sprint) doesn't count as solved, so the journey stays where it is.
+  const badges = stars ? record(save, { ...game, levelId: keyOf(game.kind, game.levelId), stars }) : [];
   persist();
-  render({ pop: new Set(game.puzzle.cells.map((c) => c.id)) });
+  if (game.kind === 'weave') render({ pop: new Set(game.puzzle.cells.map((c) => c.id)) });
+  else if (game.kind === 'target') game.ctl.render();
+  syncTools();
 
-  const stars = starsFor(game.hints, game.slips);
-  $('done-title').textContent = ['Solved!', 'Well done!', 'Brilliant!'][stars - 1];
+  $('done-title').textContent = ['Good try!', 'Solved!', 'Well done!', 'Brilliant!'][stars];
   $('stars').replaceChildren(...[...starText(stars)].map((s, i) => {
     const el = make('span', { textContent: s });
     el.style.animationDelay = `${0.2 + i * 0.18}s`;
     return el;
   }));
-  const time = save.settings.timer ? `Time ${clock(game.seconds)} · ` : '';
-  $('summary').textContent = `${time}${count(game.hints, 'hint')} · ${count(game.slips, 'slip')}`;
+  const time = save.settings.timer && game.kind !== 'sprint' ? `Time ${clock(game.seconds)} · ` : '';
+  const counts = game.kind === 'sprint' ? []
+    : [count(game.hints, 'hint'), ...(game.kind === 'target' || game.kind === 'clear' ? [] : [count(game.slips, 'slip')])];
+  $('summary').textContent = time + [detail, ...counts].filter(Boolean).join(' · ');
   $('new-badges').replaceChildren(...badges.map((b) => make('div', { className: 'badge-new', textContent: `${b.icon} New badge: ${b.name}` })));
-  $('next').textContent = game.mode === 'stage'
-    ? (game.stage < STAGES ? `Stage ${game.stage + 1}` : 'All stages')
-    : 'New puzzle';
+  $('next').textContent = !stars ? 'Try again'
+    : game.mode === 'stage' ? (game.stage < STAGES ? `Stage ${game.stage + 1}` : 'All stages')
+      : 'New puzzle';
 
-  feedback('win', save.settings);
+  if (stars) feedback('win', save.settings);
   const solvedGame = game;
   setTimeout(() => {
     if (game !== solvedGame) return; // left the screen while the board was celebrating
     $('done').showModal();
-    confetti($('done'));
+    if (stars) confetti($('done'));
   }, 600);
 }
 
@@ -406,10 +479,18 @@ function fillStats() {
       make('span', { textContent: b.icon }), make('strong', { textContent: b.name }), make('br'), b.about)));
 }
 
+// Rules for the game being played, or for the one picked on the menu.
+function fillHelp() {
+  const info = GAMES[game?.kind ?? save.settings.game] ?? GAMES.weave;
+  $('help-name').textContent = info.name;
+  $('help-rules').replaceChildren(...[...info.help, 'Fewer hints and slips earn more stars.'].map((line) => make('li', { textContent: line })));
+}
+
 for (const button of document.querySelectorAll('[data-open]')) {
   button.onclick = () => {
     cancelDrag();
     if (button.dataset.open === 'stats') fillStats();
+    if (button.dataset.open === 'help') fillHelp();
     $(button.dataset.open).showModal();
   };
 }
@@ -434,20 +515,23 @@ for (const input of document.querySelectorAll('[data-setting]')) {
 
 /* ---------- buttons ---------- */
 
+$('game').addEventListener('click', syncTools);
+
 for (const button of document.querySelectorAll('[data-home]')) button.onclick = showHome;
-$('back').onclick = () => (game.mode === 'stage' ? showStages(game.levelId) : showHome());
-$('hint').onclick = hint;
-$('undo').onclick = undo;
+$('back').onclick = () => (game.mode === 'stage' ? showStages(game.kind, game.levelId) : showHome());
+$('hint').onclick = () => (game.ctl ? game.ctl.hint() : hint());
+$('undo').onclick = () => (game.ctl ? game.ctl.undo() : undo());
 $('restart').onclick = () => {
   delete save.current[game.slot];
-  start(game.levelId, game.mode, game.seed, game.stage);
+  start(game.kind, game.levelId, game.mode, game.seed, game.stage);
 };
 $('next').onclick = () => {
   $('done').close();
-  const { levelId, mode, stage } = game;
-  if (mode !== 'stage') start(levelId, 'practice', randomSeed());
-  else if (stage < STAGES) startStage(levelId, stage + 1);
-  else showStages(levelId);
+  const { kind, levelId, mode, stage, seed } = game;
+  if ($('next').textContent === 'Try again') start(kind, levelId, mode, seed, stage);
+  else if (mode !== 'stage') start(kind, levelId, 'practice', randomSeed());
+  else if (stage < STAGES) startStage(kind, levelId, stage + 1);
+  else showStages(kind, levelId);
 };
 $('menu').onclick = () => {
   $('done').close();
@@ -455,7 +539,13 @@ $('menu').onclick = () => {
 };
 $('done').addEventListener('cancel', (e) => e.preventDefault());
 document.addEventListener('keydown', (e) => {
-  if (game && (e.ctrlKey || e.metaKey) && e.key === 'z') undo();
+  if (!game || document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('undo').click();
+  else if (!e.ctrlKey && !e.metaKey && !e.altKey && game.ctl?.key) {
+    if (e.key === 'Enter') e.preventDefault(); // don't also press the focused button
+    game.ctl.key(e.key);
+    syncTools();
+  }
 });
 
 /* ---------- install ---------- */
