@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12343b">
+  <meta name="theme-color" content="#1b1445">
   <title>Numberweave</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,37 +12,94 @@
 </head>
 <body>
   <main id="home">
+    <nav class="bar">
+      <button class="icon" data-open="stats" aria-label="Progress and badges">🏅</button>
+      <span id="streak" class="pill"></span>
+      <span id="total-stars" class="pill"></span>
+      <button class="icon" data-open="help" aria-label="How to play">?</button>
+      <button class="icon" data-open="settings" aria-label="Settings">⚙</button>
+    </nav>
     <img src="icon.svg" alt="" class="logo">
     <h1>Numberweave</h1>
-    <p class="tagline">Fill the woven sums. One small puzzle a day.</p>
-    <p id="streak" class="streak"></p>
+    <p class="tagline">Weave the sums together.</p>
     <div id="levels"></div>
     <button id="install" class="wide" hidden>Install app</button>
     <p id="install-help" class="tagline" hidden></p>
   </main>
 
+  <main id="stages" hidden>
+    <header>
+      <button class="icon" data-home aria-label="Back to menu">←</button>
+      <div class="title"><strong id="stages-name"></strong><span id="stages-sub"></span></div>
+    </header>
+    <div id="stage-grid"></div>
+  </main>
+
   <main id="game" hidden>
     <header>
-      <button id="back" aria-label="Back to menu">←</button>
+      <button id="back" class="icon" aria-label="Back">←</button>
       <div class="title">
         <strong id="level-name"></strong>
         <span id="mode"></span>
       </div>
-      <span id="timer">00:00</span>
-      <button id="restart" aria-label="Restart puzzle">↻</button>
+      <span id="timer" class="pill">00:00</span>
+      <button class="icon" data-open="settings" aria-label="Settings">⚙</button>
     </header>
+    <div id="progress" role="progressbar" aria-label="Sums solved" aria-valuemin="0"><i></i></div>
     <div id="board-wrap"><div id="board"></div></div>
     <p id="message" role="status" aria-live="polite"></p>
     <div id="tray"></div>
-    <button id="hint" class="wide">Hint</button>
+    <div class="tools">
+      <button id="undo">↶<span>Undo</span></button>
+      <button id="restart">↻<span>Restart</span></button>
+      <button id="hint">💡<span>Hint</span></button>
+    </div>
   </main>
 
   <dialog id="done">
-    <h2>Solved!</h2>
+    <h2 id="done-title">Solved!</h2>
     <p id="stars"></p>
     <p id="summary"></p>
-    <button id="next" class="wide">New puzzle</button>
+    <div id="new-badges"></div>
+    <button id="next" class="wide">Next puzzle</button>
     <button id="menu" class="wide plain">Menu</button>
+  </dialog>
+
+  <dialog id="help">
+    <h2>How to play</h2>
+    <ul>
+      <li>Every row and column of squares is a sum. Make them all true.</li>
+      <li>Drag a number onto an empty square, or tap the square and then the number.</li>
+      <li>Tap a number you placed to take it back.</li>
+      <li>Green means the sum works. Red means check it again.</li>
+      <li>Fewer hints and slips earn more stars.</li>
+    </ul>
+    <form method="dialog"><button class="wide">Got it</button></form>
+  </dialog>
+
+  <dialog id="settings">
+    <h2>Settings</h2>
+    <label>Sounds <input type="checkbox" data-setting="sound"></label>
+    <label>Vibration <input type="checkbox" data-setting="buzz"></label>
+    <label>Show timer <input type="checkbox" data-setting="timer"></label>
+    <label>Theme
+      <select data-setting="theme">
+        <option value="night">Night</option>
+        <option value="paper">Paper</option>
+        <option value="ocean">Ocean</option>
+      </select>
+    </label>
+    <form method="dialog"><button class="wide">Done</button></form>
+  </dialog>
+
+  <dialog id="stats">
+    <h2 tabindex="-1" autofocus>Your progress</h2>
+    <div id="numbers"></div>
+    <h3>Last 4 weeks</h3>
+    <div id="calendar"></div>
+    <h3>Badges</h3>
+    <ul id="badges"></ul>
+    <form method="dialog"><button class="wide">Close</button></form>
   </dialog>
 
   <script type="module" src="app.js"></script>

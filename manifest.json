@@ -4,8 +4,8 @@
   "description": "Math crossword puzzles for learning",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#12343b",
-  "theme_color": "#12343b",
+  "background_color": "#1b1445",
+  "theme_color": "#1b1445",
   "icons": [
     {
       "src": "icon-192.png",

@@ -16,6 +16,8 @@ It then works offline. Regenerate the icons with `python make_icons.py`.
 ## Files
 
 - `generator.js` — levels and puzzle generation (change `LEVELS` to tune difficulty)
-- `app.js` — screens, play, hints, streak
+- `app.js` — screens, play, drag and drop, hints, undo
+- `progress.js` — journey stages, stars, streak, badges, saved data
+- `fx.js` — sounds, vibration, confetti
 - `styles.css`, `index.html` — look and layout
 - `sw.js`, `manifest.json`, `icon.svg` — install and offline support

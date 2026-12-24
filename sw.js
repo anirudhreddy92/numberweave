@@ -1,6 +1,6 @@
 // Network first, so updates show up straight away; the cache covers being offline.
-const CACHE = 'numberweave-v2';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'generator.js', 'manifest.json', 'icon.svg',
+const CACHE = 'numberweave-v3';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'generator.js', 'progress.js', 'fx.js', 'manifest.json', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

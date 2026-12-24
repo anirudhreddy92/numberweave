@@ -2,7 +2,7 @@
 import struct
 import zlib
 
-PANEL, PAPER, ACCENT, INK = (27, 74, 82), (247, 241, 227), (255, 138, 91), (21, 39, 43)
+PANEL, PAPER, ACCENT, INK = (59, 31, 110), (247, 241, 227), (255, 138, 91), (21, 39, 43)
 
 # x, y, width, height, corner radius, in the 96-unit space of icon.svg
 BARS = [((38, 10, 20, 76, 6), PAPER), ((10, 38, 76, 20, 6), ACCENT)]
