@@ -188,7 +188,10 @@ function clearGrid(host, game, ui) {
     if (game.over) return;
     const live = now();
     hinted = [];
-    if (picked.includes(i)) picked = picked.filter((c) => c !== i);
+    if (picked.includes(i)) {
+      picked = picked.filter((c) => c !== i);
+      if (!P.isTouching(picked, cols, rows)) picked = [];
+    }
     else if (picked.length && !picked.some((c) => P.neighbours(c, cols, rows).includes(i))) picked = [i];
     else picked.push(i);
 
@@ -406,8 +409,13 @@ function cageGrid(host, game, ui) {
       if (at < 0) return;
       game.hints++;
       selected = at;
+      const { slips } = game;
       put(solution[at]);
-      if (!game.over) ui.say('I filled one square for you.');
+      game.slips = slips;
+      if (!game.over) {
+        ui.say('I filled one square for you.');
+        ui.remember();
+      }
     },
   };
 }

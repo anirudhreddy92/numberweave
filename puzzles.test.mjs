@@ -63,3 +63,9 @@ test('fraction cards pair up, and no two pairs are worth the same', () => {
     assert.equal(new Set(cards.map((c) => c.value)).size, level.pairs);
   });
 });
+
+test('a group split by removing its middle square is not touching', () => {
+  assert.ok(p.isTouching([0, 1, 2], 3, 3));
+  assert.ok(!p.isTouching([0, 2], 3, 3));
+  assert.ok(p.isTouching([], 3, 3));
+});

@@ -1,5 +1,5 @@
 // Network first, so updates show up straight away; the cache covers being offline.
-const CACHE = 'numberweave-v5';
+const CACHE = 'numberweave-v6';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'generator.js', 'progress.js', 'fx.js', 'target.js', 'target-play.js', 'puzzles.js', 'minigames.js', 'manifest.json', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 

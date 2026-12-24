@@ -1,5 +1,5 @@
 import { LEVELS, generate, apply } from './generator.js';
-import { STAGES, BADGES, blankSave, dayString, streak, starsFor, nextStage, totalStars, record, earned } from './progress.js';
+import { BADGES, blankSave, dayString, streak, starsFor, record, earned, newRun, adapt } from './progress.js';
 import { feedback, confetti } from './fx.js';
 import { TARGET_LEVELS, generateTarget } from './target.js';
 import { createTarget } from './target-play.js';
@@ -7,7 +7,7 @@ import { MINI_GAMES } from './minigames.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'numberweave';
-const HUES = { sprout: '#7ee081', explorer: '#5fd0f3', builder: '#ffc857', master: '#ff8fb1' };
+const HUES = ['#7ee081', '#5fd0f3', '#ffc857', '#ff8fb1']; // easiest to hardest
 
 // Every game. The crossword is drawn by this file; the others bring their own screen.
 // Saved progress is kept under "<level>" for the crossword and "<game>-<level>" for the rest.
@@ -59,7 +59,7 @@ function make(tag, props = {}, ...children) {
 /* ---------- screens ---------- */
 
 function show(screen) {
-  for (const id of ['home', 'stages', 'game']) $(id).hidden = id !== screen;
+  for (const id of ['home', 'game']) $(id).hidden = id !== screen;
   window.scrollTo(0, 0);
 }
 
@@ -73,7 +73,7 @@ function showHome() {
   leaveGame();
   show('home');
   $('streak').textContent = `🔥 ${streak(save.days)}`;
-  $('total-stars').textContent = `⭐ ${totalStars(save)}`;
+  $('total-stars').textContent = `⭐ ${save.stats.stars}`;
 
   const kind = GAMES[save.settings.game] ? save.settings.game : 'weave';
   $('games').replaceChildren(...Object.entries(GAMES).map(([id, info]) => {
@@ -83,48 +83,56 @@ function showHome() {
     return tile;
   }));
 
-  $('levels').replaceChildren(...Object.entries(GAMES[kind].levels).map(([id, level]) => {
-    const key = keyOf(kind, id);
-    const journey = make('button', { className: 'journey', textContent: `▶ Journey · stage ${nextStage(save, key)}`, onclick: () => showStages(kind, id) });
-    const daily = make('button', { textContent: save.current[`${key}:daily`]?.seed === dayString() ? 'Resume daily' : 'Daily puzzle', onclick: () => start(kind, id, 'daily', dayString()) });
-    const practice = make('button', { textContent: 'Practice', onclick: () => start(kind, id, 'practice', randomSeed()) });
-    const card = make('section', { className: 'level' },
-      make('h2', { textContent: level.name }), make('p', { textContent: level.about }), journey, daily, practice);
-    card.style.setProperty('--hue', HUES[id]);
-    return card;
-  }));
+  $('levels').replaceChildren(playCard(kind));
 }
 
-function showStages(kind, levelId) {
-  leaveGame();
-  show('stages');
-  const key = keyOf(kind, levelId);
-  const done = save.stars[key] ?? {};
-  const next = nextStage(save, key);
-  $('stages-name').textContent = `${GAMES[kind].levels[levelId].name} journey`;
-  $('stages-sub').textContent = `${Object.values(done).reduce((a, b) => a + b, 0)} of ${STAGES * 3} stars`;
-  $('stage-grid').replaceChildren(...Array.from({ length: STAGES }, (_, i) => {
-    const n = i + 1;
-    const open = n <= next || done[n];
-    const el = make('button', { className: n === next && !done[n] ? 'stage next' : 'stage', disabled: !open, onclick: () => startStage(kind, levelId, n) },
-      make('span', { textContent: open ? n : '🔒' }), make('small', { textContent: done[n] ? starText(done[n]) : '' }));
-    el.setAttribute('aria-label', `Stage ${n}${done[n] ? `, ${done[n]} stars` : open ? '' : ', locked'}`);
-    return el;
-  }));
+const runOf = (kind) => (save.run[kind] ??= newRun());
+const levelIds = (kind) => Object.keys(GAMES[kind].levels);
+
+// Stages go on for ever; the difficulty follows how the player is doing.
+function playRun(kind) {
+  const run = runOf(kind);
+  run.seed ??= randomSeed();
+  persist();
+  start(kind, levelIds(kind)[run.level], 'run', run.seed);
 }
 
-const startStage = (kind, levelId, n) => start(kind, levelId, 'stage', `stage-${n}`, n);
+function playCard(kind) {
+  const run = runOf(kind);
+  const id = levelIds(kind)[run.level];
+  const level = GAMES[kind].levels[id];
+  const key = keyOf(kind, id);
+  const chips = make('div', { className: 'chips' }, ...levelIds(kind).map((other, i) => {
+    const chip = make('button', {
+      textContent: GAMES[kind].levels[other].name,
+      onclick: () => { Object.assign(run, { level: i, up: 0, down: 0 }); persist(); showHome(); },
+    });
+    chip.setAttribute('aria-pressed', i === run.level);
+    return chip;
+  }));
+  const card = make('section', { className: 'level' },
+    make('h2', { textContent: GAMES[kind].name }),
+    make('p', { textContent: `${level.about}. The level follows how you play.` }),
+    chips,
+    make('button', { className: 'play', textContent: `▶ Play stage ${run.stage}`, onclick: () => playRun(kind) }),
+    make('button', { textContent: save.current[`${key}:daily`]?.seed === dayString() ? 'Resume daily' : 'Daily puzzle', onclick: () => start(kind, id, 'daily', dayString()) }),
+    make('button', { textContent: 'Practice', onclick: () => start(kind, id, 'practice', randomSeed()) }));
+  card.style.setProperty('--hue', HUES[run.level]);
+  return card;
+}
 
 /* ---------- playing ---------- */
 
-function start(kind, levelId, mode, seed, stage = 0) {
+function start(kind, levelId, mode, seed) {
   leaveGame();
   const puzzle = GAMES[kind].generate(levelId, seed);
-  const slot = `${keyOf(kind, levelId)}:${mode}`;
-  const saved = save.current[slot]?.seed === seed ? save.current[slot] : null;
+  const slot = mode === 'run' ? `${kind}:run` : `${keyOf(kind, levelId)}:${mode}`;
+  const last = save.current[slot];
+  const saved = last?.seed === seed && (last.levelId ?? levelId) === levelId ? last : null;
 
   game = {
-    kind, levelId, mode, seed, stage, slot, puzzle,
+    kind, levelId, mode, seed, slot, puzzle,
+    stage: mode === 'run' ? runOf(kind).stage : 0,
     byId: new Map(puzzle.cells?.map((c) => [c.id, c])),
     placed: new Map(saved?.placed ?? []), // cell id -> tile index
     seconds: saved?.seconds ?? 0,
@@ -147,7 +155,7 @@ function start(kind, levelId, mode, seed, stage = 0) {
   $('settle').hidden = true;
   $('level-name').textContent = `${GAMES[kind].name} · ${GAMES[kind].levels[levelId].name}`;
   $('mini').replaceChildren();
-  $('mode').textContent = { daily: `Daily · ${seed}`, practice: 'Practice', stage: `Journey · stage ${stage}` }[mode];
+  $('mode').textContent = { daily: `Daily · ${seed}`, practice: 'Practice', run: `Stage ${game.stage}` }[mode];
   if (kind === 'weave') {
     say('Drag a number onto a square, or tap it.');
     render();
@@ -176,7 +184,7 @@ function start(kind, levelId, mode, seed, stage = 0) {
 
 function remember() {
   save.current[game.slot] = {
-    seed: game.seed, placed: [...game.placed], steps: game.steps, state: game.state,
+    seed: game.seed, levelId: game.levelId, placed: [...game.placed], steps: game.steps, state: game.state,
     seconds: game.seconds, hints: game.hints, slips: game.slips,
   };
   persist();
@@ -230,6 +238,7 @@ function render({ pop = new Set(), shake = new Set() } = {}) {
 
   const board = $('board');
   board.style.setProperty('--cols', puzzle.cols);
+  board.style.setProperty('--rows', puzzle.rows);
   board.replaceChildren(...puzzle.cells.map((cell) => {
     const el = document.createElement(cell.blank ? 'button' : 'div');
     const value = valueOf(cell.id);
@@ -420,8 +429,9 @@ function finish(stars = starsFor(game.hints, game.slips), detail = '') {
   game.over = true;
   clearInterval(ticker);
   delete save.current[game.slot];
-  // No stars (a slow sprint) doesn't count as solved, so the journey stays where it is.
+  // No stars (a slow sprint) doesn't count as solved.
   const badges = stars ? record(save, { ...game, levelId: keyOf(game.kind, game.levelId), stars }) : [];
+  const change = game.mode === 'run' ? adapt(runOf(game.kind), stars) : null;
   persist();
   if (game.kind === 'weave') render({ pop: new Set(game.puzzle.cells.map((c) => c.id)) });
   else if (game.kind === 'target') game.ctl.render();
@@ -437,10 +447,11 @@ function finish(stars = starsFor(game.hints, game.slips), detail = '') {
   const counts = game.kind === 'sprint' ? []
     : [count(game.hints, 'hint'), ...(game.kind === 'target' || game.kind === 'clear' ? [] : [count(game.slips, 'slip')])];
   $('summary').textContent = time + [detail, ...counts].filter(Boolean).join(' · ');
-  $('new-badges').replaceChildren(...badges.map((b) => make('div', { className: 'badge-new', textContent: `${b.icon} New badge: ${b.name}` })));
+  const level = change && GAMES[game.kind].levels[levelIds(game.kind)[runOf(game.kind).level]].name;
+  const moved = change ? [make('div', { className: 'badge-new', textContent: change === 'up' ? `⬆ Level up! Next: ${level}` : `Next one is a bit easier: ${level}` })] : [];
+  $('new-badges').replaceChildren(...moved, ...badges.map((b) => make('div', { className: 'badge-new', textContent: `${b.icon} New badge: ${b.name}` })));
   $('next').textContent = !stars ? 'Try again'
-    : game.mode === 'stage' ? (game.stage < STAGES ? `Stage ${game.stage + 1}` : 'All stages')
-      : 'New puzzle';
+    : game.mode === 'run' ? `Stage ${game.stage + 1}` : 'New puzzle';
 
   if (stars) feedback('win', save.settings);
   const solvedGame = game;
@@ -517,21 +528,19 @@ for (const input of document.querySelectorAll('[data-setting]')) {
 
 $('game').addEventListener('click', syncTools);
 
-for (const button of document.querySelectorAll('[data-home]')) button.onclick = showHome;
-$('back').onclick = () => (game.mode === 'stage' ? showStages(game.kind, game.levelId) : showHome());
+$('back').onclick = showHome;
 $('hint').onclick = () => (game.ctl ? game.ctl.hint() : hint());
 $('undo').onclick = () => (game.ctl ? game.ctl.undo() : undo());
 $('restart').onclick = () => {
   delete save.current[game.slot];
-  start(game.kind, game.levelId, game.mode, game.seed, game.stage);
+  start(game.kind, game.levelId, game.mode, game.seed);
 };
 $('next').onclick = () => {
   $('done').close();
-  const { kind, levelId, mode, stage, seed } = game;
-  if ($('next').textContent === 'Try again') start(kind, levelId, mode, seed, stage);
-  else if (mode !== 'stage') start(kind, levelId, 'practice', randomSeed());
-  else if (stage < STAGES) startStage(kind, levelId, stage + 1);
-  else showStages(kind, levelId);
+  const { kind, levelId, mode, seed } = game;
+  if (mode === 'run') playRun(kind);
+  else if ($('next').textContent === 'Try again') start(kind, levelId, mode, seed);
+  else start(kind, levelId, 'practice', randomSeed());
 };
 $('menu').onclick = () => {
   $('done').close();

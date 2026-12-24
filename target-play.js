@@ -70,7 +70,8 @@ export function createTarget(game, ui) {
   function tapNumber(i) {
     if (game.over) return;
     if (first === null || op === null) {
-      first = first === i ? null : i;
+      // A new result is already selected, so tapping it again must keep it selected.
+      first = i;
       hinted = null;
       return render();
     }

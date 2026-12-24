@@ -103,6 +103,15 @@ export function neighbours(i, cols, rows) {
   return list;
 }
 
+// True when the squares form one connected group (or there are none).
+export function isTouching(cells, cols, rows) {
+  const reached = new Set(cells.slice(0, 1));
+  for (const cell of reached) {
+    for (const next of neighbours(cell, cols, rows)) if (cells.includes(next)) reached.add(next);
+  }
+  return reached.size === cells.length;
+}
+
 // Any touching group (up to four squares) that adds to the target; null if there is none.
 export function findGroup(values, cols, rows, target) {
   const grow = (group, sum) => {
