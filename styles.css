@@ -277,6 +277,21 @@ dialog select { background: #ece5fb; color: #241b45; padding: 6px 10px; }
 
 .confetti { position: fixed; top: -12px; width: 8px; height: 14px; pointer-events: none; z-index: 20; animation: fall linear forwards; }
 
+details { margin-top: 8px; border-radius: 14px; background: #ece5fb; text-align: left; }
+summary { padding: 12px; font-weight: 800; cursor: pointer; }
+details > :not(summary) { margin-left: 6px; margin-right: 6px; }
+.fact { font-weight: 800; text-align: center; white-space: pre-wrap; }
+.table-wrap { overflow-x: auto; padding-bottom: 8px; }
+.table-wrap table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.72rem; text-align: center; font-variant-numeric: tabular-nums; }
+.table-wrap th, .table-wrap td { border: 1px solid #d8cdea; padding: 5px 1px; }
+.table-wrap th { background: #ffe9b8; }
+.table-wrap td { cursor: pointer; }
+.table-wrap td.on { background: var(--accent); font-weight: 900; }
+.sum-row { display: flex; gap: 6px; }
+.sum-row input { flex: 1; min-width: 0; width: auto; height: 44px; border: 2px solid #8f7fc4; border-radius: 10px; font: inherit; font-weight: 800; text-align: center; user-select: text; }
+.worked { font-size: 0.85rem; padding-bottom: 6px; }
+.worked ol { padding-left: 22px; line-height: 1.45; }
+
 @keyframes float { 50% { transform: translateY(-6px) rotate(3deg); } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgb(255 138 91 / 0.35); } }
 @keyframes pop { 40% { transform: scale(1.22); } 0% { transform: scale(0.9); } }

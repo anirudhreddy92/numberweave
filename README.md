@@ -19,6 +19,7 @@ It then works offline. Regenerate the icons with `python make_icons.py`.
 - `generator.js` — levels and puzzle generation (change `LEVELS` to tune difficulty)
 - `target.js`, `target-play.js` — Knot the Number: puzzles, solver and screen
 - `puzzles.js`, `minigames.js` — the six smaller games: generators and screens
+- `tables.js` — number tables and the step-by-step breakdown in the info window
 - `app.js` — screens, play, drag and drop, hints, undo
 - `progress.js` — adaptive stages, stars, streak, badges, saved data
 - `fx.js` — sounds, vibration, confetti

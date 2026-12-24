@@ -4,6 +4,7 @@ import { feedback, confetti } from './fx.js';
 import { TARGET_LEVELS, generateTarget } from './target.js';
 import { createTarget } from './target-play.js';
 import { MINI_GAMES } from './minigames.js';
+import { mountTables } from './tables.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'numberweave';
@@ -590,4 +591,5 @@ $('install').onclick = async () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 applySettings();
+mountTables($('tables'));
 showHome();
