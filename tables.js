@@ -1,4 +1,5 @@
 // Fact tables, and breaking big sums down into facts from those tables.
+import { factKey, factStatus, family, trick } from './learn.js';
 
 const PLACES = ['Ones', 'Tens', 'Hundreds', 'Thousands', 'Ten thousands', 'Hundred thousands', 'Millions'];
 const fmt = (n) => n.toLocaleString('en-US');
@@ -93,21 +94,21 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-// A square table; tapping a fact also shows it backwards.
-function grid(op, size, note) {
+// A square table coloured by how well each fact is known. Tapping one shows its family and a trick.
+export function factGrid(op, size, facts, note) {
   const value = (a, b) => (op === '+' ? a + b : a * b);
-  const back = op === '+' ? '−' : '÷';
   const numbers = Array.from({ length: size }, (_, i) => i + 1);
   let marked = null;
   const table = el('table', {},
     el('tr', {}, el('th', { textContent: op }), ...numbers.map((n) => el('th', { textContent: n }))),
     ...numbers.map((a) => el('tr', {}, el('th', { textContent: a }), ...numbers.map((b) => {
-      const cell = el('td', { textContent: value(a, b), tabIndex: 0 });
+      const status = factStatus(facts, factKey(op, a, b));
+      const cell = el('td', { textContent: value(a, b), tabIndex: 0, className: status });
       const pick = () => {
         marked?.classList.remove('on');
         marked = cell;
         cell.classList.add('on');
-        note.textContent = `${a} ${op} ${b} = ${value(a, b)}   ↔   ${value(a, b)} ${back} ${b} = ${a}`;
+        note.textContent = `${family(op, a, b).map((s) => s.replaceAll(' ', '\u00a0')).join('  · ')}\n💡 ${trick(op, a, b)}`;
       };
       cell.onclick = pick;
       cell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
@@ -116,9 +117,12 @@ function grid(op, size, note) {
   return el('div', { className: 'table-wrap' }, table);
 }
 
-function tableSection(title, op, size, hint) {
+export const mapKey = () => el('p', { className: 'map-key' },
+  ...[['known', 'Known'], ['learning', 'Learning'], ['weak', 'Practise']].map(([cls, text]) => el('span', { className: cls, textContent: text })));
+
+function tableSection(title, op, size, facts, hint) {
   const note = el('p', { className: 'fact', textContent: hint });
-  return el('details', {}, el('summary', { textContent: title }), note, grid(op, size, note));
+  return el('details', {}, el('summary', { textContent: title }), note, factGrid(op, size, facts, note), mapKey());
 }
 
 function worker() {
@@ -152,9 +156,9 @@ function worker() {
     el('div', { className: 'sum-row' }, first, op, second), out);
 }
 
-export function mountTables(host) {
+export function mountTables(host, facts = {}) {
   host.replaceChildren(
-    tableSection('Addition table', '+', 10, 'Tap a number to see the fact, and its subtraction.'),
-    tableSection('Multiplication table', '×', 12, 'Tap a number to see the fact, and its division.'),
+    tableSection('Addition table', '+', 10, facts, 'Tap a number to see its fact family and a trick.'),
+    tableSection('Multiplication table', '×', 12, facts, 'Tap a number to see its fact family and a trick.'),
     worker());
 }

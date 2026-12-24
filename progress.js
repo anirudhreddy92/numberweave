@@ -10,6 +10,7 @@ export function blankSave(stored = {}) {
     days: [],
     current: {},
     run: {}, // game id -> { stage, level, up, down, seed }
+    facts: {}, // fact -> { box, weak, due }
     ...rest,
     stats: { solved: 0, perfect: 0, hintFree: 0, seconds: 0, best: {}, stars: oldStars, ...stored?.stats },
     settings: { theme: 'night', sound: true, buzz: true, timer: true, ...stored?.settings },

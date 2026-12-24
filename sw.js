@@ -1,7 +1,7 @@
 // Network first, so updates show up straight away; the cache covers being offline.
 // Files are always checked with the server: mixing an old script with a new page breaks the app.
-const CACHE = 'numberweave-v8';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'generator.js', 'progress.js', 'fx.js', 'target.js', 'target-play.js', 'puzzles.js', 'minigames.js', 'tables.js', 'manifest.json', 'icon.svg',
+const CACHE = 'numberweave-v9';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'generator.js', 'progress.js', 'fx.js', 'target.js', 'target-play.js', 'puzzles.js', 'minigames.js', 'tables.js', 'learn.js', 'learn-games.js', 'manifest.json', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

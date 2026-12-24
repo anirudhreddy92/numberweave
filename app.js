@@ -4,7 +4,8 @@ import { feedback, confetti } from './fx.js';
 import { TARGET_LEVELS, generateTarget } from './target.js';
 import { createTarget } from './target-play.js';
 import { MINI_GAMES } from './minigames.js';
-import { mountTables } from './tables.js';
+import { mountTables, factGrid, mapKey } from './tables.js';
+import { LEARN_GAMES } from './learn-games.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'numberweave';
@@ -25,6 +26,7 @@ const GAMES = {
       'Reach the target for 3 stars. Within 3 earns 2, within 10 earns 1.'],
   },
   ...MINI_GAMES,
+  ...LEARN_GAMES,
 };
 const keyOf = (kind, levelId) => (kind === 'weave' ? levelId : `${kind}-${levelId}`);
 
@@ -77,12 +79,20 @@ function showHome() {
   $('total-stars').textContent = `⭐ ${save.stats.stars}`;
 
   const kind = GAMES[save.settings.game] ? save.settings.game : 'weave';
-  $('games').replaceChildren(...Object.entries(GAMES).map(([id, info]) => {
-    const tile = make('button', { onclick: () => { save.settings.game = id; persist(); showHome(); } },
-      make('span', { textContent: info.icon }), info.name);
-    tile.setAttribute('aria-pressed', id === kind);
-    return tile;
-  }));
+  for (const [host, learning] of [['games', false], ['learn', true]]) {
+    $(host).replaceChildren(...Object.entries(GAMES).filter(([, info]) => !!info.learn === learning).map(([id, info]) => {
+      const tile = make('button', {
+        onclick: () => {
+          save.settings.game = id;
+          persist();
+          showHome();
+          $('levels').scrollIntoView({ block: 'nearest' });
+        },
+      }, make('span', { textContent: info.icon }), info.name);
+      tile.setAttribute('aria-pressed', id === kind);
+      return tile;
+    }));
+  }
 
   $('levels').replaceChildren(playCard(kind));
 }
@@ -161,7 +171,7 @@ function start(kind, levelId, mode, seed) {
     say('Drag a number onto a square, or tap it.');
     render();
   } else {
-    const ui = { say, remember, finish: kind === 'target' ? finishTarget : finish, settings: save.settings };
+    const ui = { say, remember, finish: kind === 'target' ? finishTarget : finish, settings: save.settings, facts: save.facts };
     if (kind === 'target') {
       say('Tap a number, a sign, then another number.');
       game.ctl = createTarget(game, ui);
@@ -446,7 +456,7 @@ function finish(stars = starsFor(game.hints, game.slips), detail = '') {
   }));
   const time = save.settings.timer && game.kind !== 'sprint' ? `Time ${clock(game.seconds)} · ` : '';
   const counts = game.kind === 'sprint' ? []
-    : [count(game.hints, 'hint'), ...(game.kind === 'target' || game.kind === 'clear' ? [] : [count(game.slips, 'slip')])];
+    : [count(game.hints, 'hint'), ...(['target', 'clear', 'estimate'].includes(game.kind) ? [] : [count(game.slips, 'slip')])];
   $('summary').textContent = time + [detail, ...counts].filter(Boolean).join(' · ');
   const level = change && GAMES[game.kind].levels[levelIds(game.kind)[runOf(game.kind).level]].name;
   const moved = change ? [make('div', { className: 'badge-new', textContent: change === 'up' ? `⬆ Level up! Next: ${level}` : `Next one is a bit easier: ${level}` })] : [];
@@ -466,6 +476,8 @@ function finish(stars = starsFor(game.hints, game.slips), detail = '') {
 /* ---------- dialogs ---------- */
 
 function fillStats() {
+  const factNote = make('p', { className: 'fact', textContent: 'Tap a square for its family and a trick.' });
+  $('fact-map').replaceChildren(factNote, factGrid('×', 12, save.facts, factNote), mapKey());
   const { stats } = save;
   const fastest = Object.values(stats.best);
   const figures = [
@@ -493,6 +505,7 @@ function fillStats() {
 
 // Rules for the game being played, or for the one picked on the menu.
 function fillHelp() {
+  mountTables($('tables'), save.facts); // colours follow the latest practice
   const info = GAMES[game?.kind ?? save.settings.game] ?? GAMES.weave;
   $('help-name').textContent = info.name;
   $('help-rules').replaceChildren(...[...info.help, 'Fewer hints and slips earn more stars.'].map((line) => make('li', { textContent: line })));
@@ -591,5 +604,4 @@ $('install').onclick = async () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 applySettings();
-mountTables($('tables'));
 showHome();

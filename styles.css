@@ -185,10 +185,10 @@ dialog select { background: #ece5fb; color: #241b45; padding: 6px 10px; }
 #badges li.locked { background: #eee; opacity: 0.55; filter: grayscale(1); }
 #badges span { display: block; font-size: 1.6rem; }
 
-#games { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-#games button { min-height: 76px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.72rem; font-weight: 800; line-height: 1.15; border: 1px solid var(--edge); }
-#games span { font-size: 1.6rem; }
-#games button[aria-pressed="true"] { background: var(--tile); color: var(--ink); box-shadow: 0 4px 0 var(--accent); }
+.picker { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.picker button { min-height: 76px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.72rem; font-weight: 800; line-height: 1.15; border: 1px solid var(--edge); }
+.picker span { font-size: 1.6rem; }
+.picker button[aria-pressed="true"] { background: var(--tile); color: var(--ink); box-shadow: 0 4px 0 var(--accent); }
 
 #target-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .goal-label { margin: 0; opacity: 0.75; font-weight: 700; }
@@ -269,6 +269,8 @@ dialog select { background: #ece5fb; color: #241b45; padding: 6px 10px; }
   .brick { height: 38px; }
   .card { min-height: 54px; }
   .choice { min-height: 50px; }
+  .family { min-height: 1.3em; font-size: 0.75rem; }
+  #mini .trick-steps p { padding: 4px; font-size: 1rem; }
   #goal { font-size: 3rem; }
   #knots { grid-template-columns: repeat(3, 72px); gap: 10px; }
   .knot { height: 64px; border-radius: 20px; }
@@ -279,6 +281,7 @@ dialog select { background: #ece5fb; color: #241b45; padding: 6px 10px; }
 
 details { margin-top: 8px; border-radius: 14px; background: #ece5fb; text-align: left; }
 summary { padding: 12px; font-weight: 800; cursor: pointer; }
+#fact-map { background: #ece5fb; border-radius: 14px; padding: 4px 6px; }
 details > :not(summary) { margin-left: 6px; margin-right: 6px; }
 .fact { font-weight: 800; text-align: center; white-space: pre-wrap; }
 .table-wrap { overflow-x: auto; padding-bottom: 8px; }
@@ -291,6 +294,28 @@ details > :not(summary) { margin-left: 6px; margin-right: 6px; }
 .sum-row input { flex: 1; min-width: 0; width: auto; height: 44px; border: 2px solid #8f7fc4; border-radius: 10px; font: inherit; font-weight: 800; text-align: center; user-select: text; }
 .worked { font-size: 0.85rem; padding-bottom: 6px; }
 .worked ol { padding-left: 22px; line-height: 1.45; }
+
+.section { align-self: flex-start; margin: 4px 0 -4px; font-size: 1rem; opacity: 0.85; }
+.table-wrap td.known { background: #9ae6b4; }
+.table-wrap td.learning { background: #ffe08a; }
+.table-wrap td.weak { background: #ffb0b8; }
+.table-wrap td.on { outline: 3px solid var(--accent-edge); outline-offset: -2px; }
+.map-key { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 0.75rem; font-weight: 700; }
+.map-key span { padding: 2px 8px; border-radius: 8px; }
+.map-key .known { background: #9ae6b4; }
+.map-key .learning { background: #ffe08a; }
+.map-key .weak { background: #ffb0b8; }
+.family { min-height: 2.6em; font-size: 0.85rem; font-weight: 700; opacity: 0.85; white-space: pre-wrap; }
+.number-line { position: relative; width: 82%; height: 56px; }
+.number-line b { position: absolute; left: 0; right: 0; bottom: 10px; height: 6px; border-radius: 3px; background: var(--text); }
+.number-line b::before, .number-line b::after { content: ''; position: absolute; top: -8px; width: 5px; height: 22px; border-radius: 3px; background: var(--text); }
+.number-line b::before { left: 0; }
+.number-line b::after { right: 0; }
+.number-line i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; font-weight: 900; white-space: nowrap; }
+.number-line i::after { content: '▼'; display: block; text-align: center; color: var(--accent); }
+.trick-steps { width: 100%; }
+#mini .trick-steps p { margin: 4px 0; padding: 8px; border-radius: 12px; background: var(--panel); font-size: 1.15rem; font-weight: 800; }
+#mini .trick-steps p.now { outline: 3px solid var(--accent); }
 
 @keyframes float { 50% { transform: translateY(-6px) rotate(3deg); } }
 @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgb(255 138 91 / 0.35); } }

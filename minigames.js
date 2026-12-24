@@ -4,18 +4,18 @@ import * as P from './puzzles.js';
 import { starsFor } from './progress.js';
 import { feedback } from './fx.js';
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
 }
-const button = (className, content, onclick) => el('button', { className, onclick }, content);
+export const button = (className, content, onclick) => el('button', { className, onclick }, content);
 
-function keypad(press) {
+export function keypad(press) {
   return el('div', { className: 'keypad' },
     ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].map((k) => button(k === '✓' ? 'key enter' : 'key', k, () => press(k))));
 }
-const keyName = (k) => (k === 'Backspace' ? '⌫' : k === 'Enter' ? '✓' : /^\d$/.test(k) ? k : null);
+export const keyName = (k) => (k === 'Backspace' ? '⌫' : k === 'Enter' ? '✓' : /^\d$/.test(k) ? k : null);
 
 /* ---------- Speed Sprint ---------- */
 
